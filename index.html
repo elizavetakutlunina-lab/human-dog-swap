@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Human Dog Swap: каталог</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* Цвета берутся из темы Telegram, вне Telegram работают запасные значения */
+:root{
+  --bg:var(--tg-theme-bg-color,#ffffff);
+  --bg2:var(--tg-theme-secondary-bg-color,#f1f2f4);
+  --ink:var(--tg-theme-text-color,#111111);
+  --hint:var(--tg-theme-hint-color,#8a8f98);
+  --accent:var(--tg-theme-button-color,#2f7d4f);
+  --accent-ink:var(--tg-theme-button-text-color,#ffffff);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:var(--tg-theme-bg-color,#17191c);
+    --bg2:var(--tg-theme-secondary-bg-color,#22262a);
+    --ink:var(--tg-theme-text-color,#f2f2f2);
+    --hint:var(--tg-theme-hint-color,#8d939b);
+  }
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:env(safe-area-inset-bottom)}
+header{padding:16px 16px 8px}
+h1{margin:0;font-size:22px;line-height:1.15}
+.sub{margin:4px 0 0;color:var(--hint);font-size:14px}
+.cats{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:10px 16px;background:var(--bg);scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.chip{flex:none;border:0;border-radius:999px;padding:9px 14px;min-height:40px;font:inherit;font-size:15px;background:var(--bg2);color:var(--ink);cursor:pointer}
+.chip span{color:var(--hint);margin-left:4px}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.chip[aria-pressed=true] span{color:inherit;opacity:.75}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:6px 16px 24px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:860px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{border:0;padding:0;text-align:left;background:var(--bg2);color:var(--ink);border-radius:14px;overflow:hidden;cursor:pointer;font:inherit;display:flex;flex-direction:column}
+.ph{position:relative;aspect-ratio:1/1;background:var(--bg2)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ph .noimg{position:absolute;inset:0;display:grid;place-items:center;color:var(--hint);font-size:13px;padding:8px;text-align:center}
+.badge{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 8px;border-radius:999px}
+.badge.res{background:#c98a00}
+.meta{padding:8px 10px 10px}
+.num{color:var(--hint);font-size:13px}
+.name{font-size:15px;line-height:1.25;margin-top:2px}
+.price{margin-top:4px;font-size:14px;font-weight:600;white-space:nowrap}
+.state{padding:40px 16px;text-align:center;color:var(--hint)}
+.state button{margin-top:12px}
+.btn{border:0;border-radius:10px;padding:11px 18px;min-height:44px;font:inherit;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.viewer{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;overflow:auto}
+.viewer[hidden]{display:none}
+.vimg{position:relative;width:100%;aspect-ratio:1/1;max-height:70vh;background:#000}
+.vimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.vbody{padding:16px}
+.vbody .name{font-size:20px;margin-top:4px}
+.vbody .price{font-size:17px;margin-top:8px}
+.vbody .hint{color:var(--hint);font-size:14px;margin-top:12px}
+.close{position:absolute;right:12px;top:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;cursor:pointer}
+.tg .close{display:none}
+.count{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 8px;border-radius:999px}
+.size{color:var(--hint);font-size:13px;margin-top:2px;white-space:nowrap}
+.slides{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.slides::-webkit-scrollbar{display:none}
+.slide{position:relative;flex:0 0 100%;scroll-snap-align:center}
+.slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.45)}
+.dots i.on{background:#fff}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Human Dog Swap</h1>
+  <p class="sub" id="sub">Загружаем каталог…</p>
+</header>
+<nav class="cats" id="cats" aria-label="Категории"></nav>
+<main class="grid" id="grid"></main>
+<div class="state" id="state" hidden></div>
+
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true">
+  <button class="close" id="close" aria-label="Закрыть">×</button>
+  <div class="vimg" id="vimg"></div>
+  <div class="vbody" id="vbody"></div>
+</div>
+
+<script>
+{
+/* Данные собирает GitHub Action из Google Таблицы каждые 15 минут:
+   data/catalog.json и фото в img/ (уже в JPG). */
+const DATA_URL = 'data/catalog.json';
+
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTg = !!(tg && tg.initData !== undefined && tg.platform && tg.platform !== 'unknown');
+if (inTg) { document.body.classList.add('tg'); tg.ready(); tg.expand(); }
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const thumb = id => `img/${id}_t.jpg`;
+const full = id => `img/${id}_f.jpg`;
+function imgHTML(src, alt) {
+  return src ? `<img loading="lazy" alt="${esc(alt)}" src="${src}">` : '<div class="noimg">Нет фото</div>';
+}
+document.addEventListener('error', e => {
+  const im = e.target;
+  if (im.tagName !== 'IMG') return;
+  const d = document.createElement('div'); d.className = 'noimg'; d.textContent = 'Фото не загрузилось'; im.replaceWith(d);
+}, true);
+
+let items = [], current = 'Все';
+
+function render() {
+  const cats = {};
+  items.forEach(x => cats[x.cat] = (cats[x.cat] || 0) + 1);
+  const names = ['Все', ...Object.keys(cats).sort((a, b) => a.localeCompare(b, 'ru'))];
+  if (!names.includes(current)) current = 'Все';
+  $('cats').innerHTML = names.map(n =>
+    `<button class="chip" data-cat="${esc(n)}" aria-pressed="${n === current}">${esc(n)}<span>${n === 'Все' ? items.length : cats[n]}</span></button>`
+  ).join('');
+  const list = items.filter(x => current === 'Все' || x.cat === current);
+  $('sub').textContent = items.length ? `${items.length} ${plural(items.length)} в наличии` : 'Каталог пуст';
+  $('grid').innerHTML = list.map((x, i) => `
+    <button class="card" data-i="${items.indexOf(x)}">
+      <div class="ph">${imgHTML(x.photos[0] && thumb(x.photos[0]), x.name)}${x.status.toLowerCase() === 'бронь' ? '<span class="badge res">Бронь</span>' : ''}${x.photos.length > 1 ? `<span class="count">${x.photos.length} фото</span>` : ''}</div>
+      <div class="meta">
+        <div class="num">№${esc(x.id)}</div>
+        <div class="name">${esc(x.name)}</div>
+        ${x.size ? `<div class="size">${esc(x.size)}</div>` : ''}
+        ${x.price ? `<div class="price">от ${esc(x.price)} ₾</div>` : ''}
+      </div>
+    </button>`).join('');
+  $('state').hidden = list.length > 0;
+  if (!list.length) $('state').textContent = 'В этой категории пока ничего нет';
+}
+function plural(n) {
+  const a = n % 10, b = n % 100;
+  if (a === 1 && b !== 11) return 'товар';
+  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return 'товара';
+  return 'товаров';
+}
+
+function openItem(x) {
+  $('vimg').innerHTML = x.photos.length
+    ? `<div class="slides" id="slides">${x.photos.map(p => `<div class="slide"><img alt="${esc(x.name)}" src="${full(p)}"></div>`).join('')}</div>`
+      + (x.photos.length > 1 ? `<div class="dots" id="dots">${x.photos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : '')
+    : imgHTML('', x.name);
+  const sl = $('slides');
+  if (sl && x.photos.length > 1) sl.addEventListener('scroll', () => {
+    const i = Math.round(sl.scrollLeft / sl.clientWidth);
+    [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === i));
+  }, { passive: true });
+  $('vbody').innerHTML = `
+    <div class="num">№${esc(x.id)} · ${esc(x.cat)}</div>
+    <div class="name">${esc(x.name)}</div>
+    ${x.size ? `<div class="size">Размер: ${esc(x.size)}</div>` : ''}
+    ${x.price ? `<div class="price">от ${esc(x.price)} ₾</div>` : ''}
+    ${x.photos.length > 1 ? '<div class="hint">Листайте фото вбок</div>' : ''}
+    ${x.status.toLowerCase() === 'бронь' ? '<div class="hint">Сейчас забронировано</div>' : ''}
+    <div class="hint">Назовите номер №${esc(x.id)} волонтёру.</div>`;
+  $('viewer').hidden = false;
+  document.body.style.overflow = 'hidden';
+  if (inTg) { tg.BackButton.show(); }
+}
+function closeItem() {
+  $('viewer').hidden = true;
+  document.body.style.overflow = '';
+  if (inTg) tg.BackButton.hide();
+}
+
+$('cats').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  current = b.dataset.cat; render(); window.scrollTo({ top: 0 });
+  if (inTg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+});
+$('grid').addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (c) openItem(items[+c.dataset.i]);
+});
+$('close').addEventListener('click', closeItem);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeItem(); });
+if (inTg) tg.BackButton.onClick(closeItem);
+
+async function load() {
+  try {
+    const r = await fetch(DATA_URL + '?t=' + Date.now());
+    if (!r.ok) throw new Error(r.status);
+    items = (await r.json()).items || [];
+    render();
+  } catch (err) {
+    $('grid').innerHTML = '';
+    $('state').hidden = false;
+    $('state').innerHTML = 'Не удалось загрузить каталог.<br><button class="btn" id="retry">Повторить</button>';
+    $('retry').onclick = load;
+    $('sub').textContent = '';
+  }
+}
+load();
+}
+</script>
+</body>
+</html>
