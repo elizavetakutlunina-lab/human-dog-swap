@@ -79,29 +79,69 @@ header,.cats,.grid,.state{max-width:1200px;margin-inline:auto}
 .dots i{width:7px;height:7px;border-radius:50%;background:rgba(23,22,20,.25)}
 .dots i.on{background:var(--ink)}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+
+/* Вкладки, язык, справка */
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;background:var(--bg2);overflow:hidden;flex:none;margin-top:4px}
+.lang button{border:0;background:none;font:500 13px/1 inherit;font-family:inherit;padding:9px 12px;min-height:36px;color:var(--hint);cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:#fff}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.tabs button{flex:1 1 0;max-width:220px;border:0;border-radius:12px;background:none;min-height:46px;font:500 14px/1.2 inherit;font-family:inherit;color:var(--hint);cursor:pointer;padding:6px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.page[hidden]{display:none}
+.info{max-width:720px;margin:0 auto;padding:8px 16px 32px}
+.info h2{font:400 30px/1.05 var(--serif);text-transform:uppercase;margin:18px 0 12px}
+.info h3{font:500 19px/1.2 var(--serif);margin:26px 0 8px}
+.info p,.info li{font-size:16px;line-height:1.5}
+.info p{margin:0 0 10px}
+.info ul,.info ol{margin:0 0 10px;padding-left:22px}
+.info li{margin-bottom:6px}
+.info a{color:var(--ink);text-decoration-color:var(--blue);text-decoration-thickness:2px;text-underline-offset:3px}
+.note{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;padding:12px 14px;margin:12px 0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.act{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--ink);background:var(--bg2);color:var(--ink)!important;text-decoration:none!important;font-size:15px}
+.act.main{background:var(--ink);color:#fff!important}
+.vbody .act{margin-top:16px}
 </style>
 </head>
 <body>
 <header>
-  <h1><img class="logo" src="assets/logo.png" alt="Human Dog" width="116" height="77"><em>swap</em></h1>
+  <div class="top">
+    <h1><img class="logo" src="assets/logo.png" alt="Human Dog" width="116" height="77"><em>swap</em></h1>
+    <div class="lang" role="group" aria-label="Language">
+      <button data-lang="ru">RU</button><button data-lang="en">EN</button>
+    </div>
+  </div>
   <svg class="doodle" viewBox="0 0 180 22" aria-hidden="true"><path d="M2 14c18-10 30 6 46-2s22-12 38-2 26 10 42-1 24-8 50 3" fill="none" stroke="#79aaf5" stroke-width="2.2" stroke-linecap="round"/></svg>
-  <p class="sub" id="sub">Загружаем каталог…</p>
 </header>
-<nav class="cats" id="cats" aria-label="Категории"></nav>
-<main class="grid" id="grid"></main>
-<div class="state" id="state" hidden></div>
+
+<section class="page" id="p-catalog">
+  <p class="sub" id="sub" style="max-width:1200px;margin:0 auto;padding:0 16px"></p>
+  <nav class="cats" id="cats"></nav>
+  <main class="grid" id="grid"></main>
+  <div class="state" id="state" hidden></div>
+</section>
+<section class="page info" id="p-how" hidden></section>
+<section class="page info" id="p-about" hidden></section>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="catalog"></button><button data-tab="how"></button><button data-tab="about"></button>
+</nav>
 
 <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true">
-  <button class="close" id="close" aria-label="Закрыть">×</button>
+  <button class="close" id="close">×</button>
   <div class="vimg" id="vimg"></div>
   <div class="vbody" id="vbody"></div>
 </div>
 
 <script>
 {
-/* Данные собирает GitHub Action из Google Таблицы каждые 15 минут:
-   data/catalog.json и фото в img/ (уже в JPG). */
+/* Данные собирает GitHub Action из Google Таблицы каждые 15 минут: data/catalog.json и фото в img/. */
 const DATA_URL = 'data/catalog.json';
+const VERA = 'on4igh';
+const MAP_URL = 'https://maps.app.goo.gl/nfUF4CcqeZQHoQ6W6';
+const IG_URL = 'https://instagram.com/humandog_ge';
 
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTg = !!(tg && tg.initData !== undefined && tg.platform && tg.platform !== 'unknown');
@@ -109,91 +149,244 @@ if (inTg) { document.body.classList.add('tg'); tg.ready(); tg.expand(); try { tg
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 
+/* ===== Тексты ===== */
+const veraLink = `<a href="https://t.me/${VERA}" data-tg>@${VERA}</a>`;
+const T = {
+  ru: {
+    tabs: { catalog: 'Каталог', how: 'Как это работает', about: 'О нас' },
+    all: 'Все', loading: 'Загружаем каталог…', empty: 'Каталог пуст', emptyCat: 'В этой категории пока ничего нет',
+    error: 'Не удалось загрузить каталог.', retry: 'Повторить', noPhoto: 'Нет фото', photoFail: 'Фото не загрузилось',
+    count: n => `${n} ${plural(n, ['вещь', 'вещи', 'вещей'])} в наличии`, photos: n => `${n} фото`,
+    size: 'Размер', reserved: 'Бронь', reservedNote: 'Сейчас забронировано',
+    swipe: n => `${n} фото, листайте стрелками или свайпом`,
+    itemHint: id => `Запомните номер №${id} и перед визитом напишите Вере.`,
+    writeVera: 'Написать Вере', close: 'Закрыть', prev: 'Предыдущее фото', next: 'Следующее фото',
+    how: `
+<h2>Как это работает</h2>
+<h3>Как забрать вещь</h3>
+<ol>
+<li>Выберите вещь в каталоге и запомните её номер.</li>
+<li><b>Перед визитом обязательно напишите Вере ${veraLink}.</b> Вера — грумер и волонтёр, который выдаёт вещи. Она может быть занята с собакой-клиентом и не сможет вас встретить.</li>
+<li>Приходите: мы в самом центре Тбилиси. Здесь рады собакам. Если берёте одежду, лучше приходите вместе с собакой и примерьте вещь на месте.</li>
+<li>Оставьте донат.</li>
+</ol>
+<div class="actions"><a class="act main" href="https://t.me/${VERA}" data-tg>Написать Вере</a><a class="act" href="${MAP_URL}" data-ext>Открыть на карте</a></div>
+<h3>Сколько донатить</h3>
+<p>Фиксированных цен нет, и мы не ограничиваем, сколько вещей можно взять. Полагаемся на вашу честность: оставьте сумму, которую считаете справедливой.</p>
+<div class="note">Если у вас волонтёрская собака на кураторстве или вы подобрали собаку с улицы, вещи можно взять бесплатно или за минимальный донат.</div>
+<h3>Как задонатить</h3>
+<ul>
+<li>наличными, любой купюрой, в бокс для донатов;</li>
+<li>переводом на карту Human Dog по QR-коду, он есть на точке.</li>
+</ul>
+<p>Хотите помочь конкретной собаке? Напишите её имя в комментарии к переводу.</p>
+<h3>Не нашли нужное?</h3>
+<p>Послеоперационных воротников, конусов и похожих вещей может не быть ни в каталоге, ни на стеллаже. Про наличие спросите у Веры ${veraLink}.</p>
+<h3>Как принести вещи</h3>
+<p>Мы принимаем собачьи вещи. Платить за это не нужно. Если хочется, можно взять что-то взамен или просто порадоваться, что вещь кому-то пригодится.</p>
+<ul>
+<li>Больше всего нужны одежда, амуниция для прогулок и вещи для груминга.</li>
+<li>Приносите только чистые вещи в хорошем состоянии.</li>
+<li>Если вещами пользовалась собака, которая болела тяжёлой вирусной инфекцией, обработайте их перед тем, как отдать.</li>
+<li>Не кладите вещи на стеллаж сами, передайте их Вере, чтобы она их приняла.</li>
+<li>Если хотите отдать что-то крупное (лежанку, стойку для мисок) или вещь, которой ещё нет в каталоге (например, миски), сначала напишите Вере.</li>
+</ul>`,
+    about: `
+<h2>О нас</h2>
+<p>Human Dog — команда волонтёров и медиа о собаках в Тбилиси.</p>
+<h3>Мы не приют</h3>
+<p>Мы не можем забрать за вас собаку с улицы, лечить её или где-то разместить. Но мы всегда готовы:</p>
+<ul>
+<li><b>поделиться опытом:</b> как найти передержку, в какую клинику обратиться, как увезти собаку в другую страну и не только;</li>
+<li><b>помочь с пристройством.</b> Если вы куратор собаки, заполните анкету (она в хайлайтсе FAQ в нашем Instagram), и мы сделаем пост. Или просто отметьте нас в сторис о поиске передержки или дома, мы поделимся;</li>
+<li><b>поддержать сборы:</b> рассказываем о сборах на собак, которые на кураторстве у волонтёров.</li>
+</ul>
+<h3>Human Dog Swap</h3>
+<p>Наш проект, чтобы собачьи вещи не лежали без дела, а дальше служили другим собакам и их людям. Все донаты со свопа идут на сборы для собак на нашем кураторстве. Если по нашим собакам всё закрыто, передаём деньги другим волонтёрам: например, так мы помогли щенкам из Гори.</p>
+<div class="actions"><a class="act main" href="${IG_URL}" data-ext>Instagram @humandog_ge</a></div>`
+  },
+  en: {
+    tabs: { catalog: 'Catalog', how: 'How it works', about: 'About us' },
+    all: 'All', loading: 'Loading the catalog…', empty: 'The catalog is empty', emptyCat: 'Nothing in this category yet',
+    error: 'Could not load the catalog.', retry: 'Try again', noPhoto: 'No photo', photoFail: 'Photo did not load',
+    count: n => `${n} ${n === 1 ? 'item' : 'items'} available`, photos: n => `${n} photos`,
+    size: 'Size', reserved: 'Reserved', reservedNote: 'Currently reserved',
+    swipe: n => `${n} photos, use the arrows or swipe`,
+    itemHint: id => `Remember number #${id} and message Vera before you come.`,
+    writeVera: 'Message Vera', close: 'Close', prev: 'Previous photo', next: 'Next photo',
+    how: `
+<h2>How it works</h2>
+<h3>How to get an item</h3>
+<ol>
+<li>Pick an item in the catalog and note its number.</li>
+<li><b>Be sure to message Vera ${veraLink} before you come.</b> Vera is a groomer and the volunteer who hands out items. She may be busy with a dog client and unable to meet you.</li>
+<li>Come by: we're in the very center of Tbilisi. Dogs are welcome. If you're taking clothes, it's best to bring your dog and try them on.</li>
+<li>Leave a donation.</li>
+</ol>
+<div class="actions"><a class="act main" href="https://t.me/${VERA}" data-tg>Message Vera</a><a class="act" href="${MAP_URL}" data-ext>Open in Maps</a></div>
+<h3>How much to donate</h3>
+<p>There are no fixed prices, and we don't limit how many items you take. We rely on your honesty: leave the amount you think is fair.</p>
+<div class="note">If you have a volunteer dog in your care or picked up a dog from the street, you can take items for free or for a minimal donation.</div>
+<h3>How to donate</h3>
+<ul>
+<li>cash, any banknote, into the donation box;</li>
+<li>bank transfer to the Human Dog card via the QR code at the spot.</li>
+</ul>
+<p>Want to help a specific dog? Put its name in the transfer comment.</p>
+<h3>Can't find what you need?</h3>
+<p>Post-surgery collars, cones and similar items may not be in the catalog or on the shelf. Ask Vera ${veraLink} whether they're available.</p>
+<h3>How to bring items</h3>
+<p>We accept dog things. You don't pay anything for it. If you like, you can take something in return, or just be glad the item will be useful to someone.</p>
+<ul>
+<li>We need clothes, walking gear and grooming items the most.</li>
+<li>Bring only clean items in good condition.</li>
+<li>If the items were used by a dog that had a serious viral infection, disinfect them before giving them away.</li>
+<li>Don't put items on the shelf yourself; hand them to Vera so she can accept them.</li>
+<li>If you want to give something large (a dog bed, a bowl stand) or something not yet in the catalog (like bowls), message Vera first.</li>
+</ul>`,
+    about: `
+<h2>About us</h2>
+<p>Human Dog is a volunteer team and media about dogs in Tbilisi.</p>
+<h3>We're not a shelter</h3>
+<p>We can't take a street dog off your hands, treat it or house it. But we're always ready to:</p>
+<ul>
+<li><b>share experience:</b> how to find a foster home, which vet clinic to go to, how to take a dog to another country, and more;</li>
+<li><b>help with rehoming.</b> If you're a dog's curator, fill in the form (it's in the FAQ highlights on our Instagram) and we'll make a post. Or just tag us in your stories about looking for a foster or a home, and we'll share it;</li>
+<li><b>support fundraisers:</b> we spread the word about fundraisers for dogs in volunteers' care.</li>
+</ul>
+<h3>Human Dog Swap</h3>
+<p>Our project so dog things don't sit around unused but keep serving other dogs and their people. All swap donations go to fundraisers for dogs in our care. If ours are fully covered, we pass the money on to other volunteers: that's how we helped puppies from Gori.</p>
+<div class="actions"><a class="act main" href="${IG_URL}" data-ext>Instagram @humandog_ge</a></div>`
+  }
+};
+/* Перевод значений из таблицы на английский. Новые названия без перевода показываются по-русски. */
+const EN = {
+  'Аксессуары': 'Accessories', 'Груминг': 'Grooming', 'Комбинезоны': 'Jumpsuits', 'Костюмы': 'Costumes', 'Поводки': 'Leashes',
+  'Без категории': 'Other',
+  'Держатель для пакетов': 'Poop bag holder', 'Кнопка для дрессировки': 'Training clicker', 'Патч на амуницию': 'Harness patch',
+  'Шапка': 'Cap', 'Когтерез': 'Nail clipper', 'Зубная щётка': 'Toothbrush', 'Щётка для шерсти': 'Grooming brush',
+  'Поводок': 'Leash', 'Костюм': 'Costume', 'Комбинезон': 'Jumpsuit'
+};
+function plural(n, f) { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? f[0] : a >= 2 && a <= 4 && (b < 12 || b > 14) ? f[1] : f[2]; }
+
+let lang = store.get('lang');
+if (!lang) {
+  const code = (inTg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || navigator.language || 'ru';
+  lang = /^(ru|uk|be|kk)/i.test(code) ? 'ru' : 'en';
+}
+const t = () => T[lang];
+const tr = v => lang === 'en' ? (EN[v] || v) : v;
+const trSize = v => lang === 'en' ? v.replace(/\s?см$/, ' cm').replace(/\s?м$/, ' m') : v;
+
+/* ===== Каталог ===== */
 const thumb = id => `img/${id}_t.jpg`;
 const full = id => `img/${id}_f.jpg`;
-function imgHTML(src, alt) {
-  return src ? `<img decoding="async" alt="${esc(alt)}" src="${src}">` : '<div class="noimg">Нет фото</div>';
-}
+const imgHTML = (src, alt) => src ? `<img decoding="async" alt="${esc(alt)}" src="${src}">` : `<div class="noimg">${t().noPhoto}</div>`;
 document.addEventListener('error', e => {
-  const im = e.target;
-  if (im.tagName !== 'IMG') return;
-  const d = document.createElement('div'); d.className = 'noimg'; d.textContent = 'Фото не загрузилось'; im.replaceWith(d);
+  const im = e.target; if (im.tagName !== 'IMG' || im.classList.contains('logo')) return;
+  const d = document.createElement('div'); d.className = 'noimg'; d.textContent = t().photoFail; im.replaceWith(d);
 }, true);
 
-let items = [], current = 'Все';
+let items = [], current = 'all', loaded = false, failed = false;
 
-function render() {
+function renderCatalog() {
+  if (failed) {
+    $('grid').innerHTML = ''; $('sub').textContent = ''; $('state').hidden = false;
+    $('state').innerHTML = `${t().error}<br><button class="btn" id="retry">${t().retry}</button>`;
+    $('retry').onclick = load; return;
+  }
+  if (!loaded) { $('sub').textContent = t().loading; return; }
   const cats = {};
   items.forEach(x => cats[x.cat] = (cats[x.cat] || 0) + 1);
-  const names = ['Все', ...Object.keys(cats).sort((a, b) => a.localeCompare(b, 'ru'))];
-  if (!names.includes(current)) current = 'Все';
-  $('cats').innerHTML = names.map(n =>
-    `<button class="chip" data-cat="${esc(n)}" aria-pressed="${n === current}">${esc(n)}<span>${n === 'Все' ? items.length : cats[n]}</span></button>`
-  ).join('');
-  const list = items.filter(x => current === 'Все' || x.cat === current);
-  $('sub').textContent = items.length ? `${items.length} ${plural(items.length)} в наличии` : 'Каталог пуст';
-  $('grid').innerHTML = list.map((x, i) => `
+  const names = Object.keys(cats).sort((a, b) => tr(a).localeCompare(tr(b), lang));
+  if (current !== 'all' && !cats[current]) current = 'all';
+  $('cats').innerHTML = [['all', t().all, items.length], ...names.map(n => [n, tr(n), cats[n]])].map(([key, label, n]) =>
+    `<button class="chip" data-cat="${esc(key)}" aria-pressed="${key === current}">${esc(label)}<span>${n}</span></button>`).join('');
+  const list = items.filter(x => current === 'all' || x.cat === current);
+  $('sub').textContent = items.length ? t().count(items.length) : t().empty;
+  $('grid').innerHTML = list.map(x => `
     <button class="card" data-i="${items.indexOf(x)}">
-      <div class="ph">${imgHTML(x.photos[0] && thumb(x.photos[0]), x.name)}${x.status.toLowerCase() === 'бронь' ? '<span class="badge res">Бронь</span>' : ''}${x.photos.length > 1 ? `<span class="count">${x.photos.length} фото</span>` : ''}</div>
+      <div class="ph">${imgHTML(x.photos[0] && thumb(x.photos[0]), tr(x.name))}${x.status.toLowerCase() === 'бронь' ? `<span class="badge res">${t().reserved}</span>` : ''}${x.photos.length > 1 ? `<span class="count">${t().photos(x.photos.length)}</span>` : ''}</div>
       <div class="meta">
-        <div class="num">№${esc(x.id)}</div>
-        <div class="name">${esc(x.name)}</div>
-        ${x.size ? `<div class="size">${esc(x.size)}</div>` : ''}
-        ${x.price ? `<div class="price">от ${esc(x.price)} ₾</div>` : ''}
+        <div class="num">${lang === 'en' ? '#' : '№'}${esc(x.id)}</div>
+        <div class="name">${esc(tr(x.name))}</div>
+        ${x.size ? `<div class="size">${esc(trSize(x.size))}</div>` : ''}
       </div>
     </button>`).join('');
   $('state').hidden = list.length > 0;
-  if (!list.length) $('state').textContent = 'В этой категории пока ничего нет';
-}
-function plural(n) {
-  const a = n % 10, b = n % 100;
-  if (a === 1 && b !== 11) return 'товар';
-  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return 'товара';
-  return 'товаров';
+  if (!list.length) { $('state').hidden = false; $('state').textContent = items.length ? t().emptyCat : t().empty; }
 }
 
-function openItem(x) {
+let openIdx = -1;
+function openItem(i) {
+  const x = items[i]; openIdx = i;
   $('vimg').innerHTML = x.photos.length
-    ? `<div class="slides" id="slides">${x.photos.map(p => `<div class="slide"><img alt="${esc(x.name)}" src="${full(p)}"></div>`).join('')}</div>`
-      + (x.photos.length > 1 ? `<button class="nav prev" data-d="-1" aria-label="Предыдущее фото">‹</button><button class="nav next" data-d="1" aria-label="Следующее фото">›</button><div class="dots" id="dots">${x.photos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : '')
+    ? `<div class="slides" id="slides">${x.photos.map(p => `<div class="slide"><img alt="${esc(tr(x.name))}" src="${full(p)}"></div>`).join('')}</div>`
+      + (x.photos.length > 1 ? `<button class="nav prev" data-d="-1" aria-label="${t().prev}">‹</button><button class="nav next" data-d="1" aria-label="${t().next}">›</button><div class="dots" id="dots">${x.photos.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</div>` : '')
     : imgHTML('', x.name);
   const sl = $('slides');
   if (sl && x.photos.length > 1) sl.addEventListener('scroll', () => {
-    const i = Math.round(sl.scrollLeft / sl.clientWidth);
-    [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === i));
+    const k = Math.round(sl.scrollLeft / sl.clientWidth);
+    [...$('dots').children].forEach((d, j) => d.classList.toggle('on', j === k));
   }, { passive: true });
   $('vbody').innerHTML = `
-    <div class="num">№${esc(x.id)} · ${esc(x.cat)}</div>
-    <div class="name">${esc(x.name)}</div>
-    ${x.size ? `<div class="size">Размер: ${esc(x.size)}</div>` : ''}
-    ${x.price ? `<div class="price">от ${esc(x.price)} ₾</div>` : ''}
-    ${x.photos.length > 1 ? `<div class="hint">${x.photos.length} фото, листайте стрелками или свайпом</div>` : ''}
-    ${x.status.toLowerCase() === 'бронь' ? '<div class="hint">Сейчас забронировано</div>' : ''}
-    <div class="hint">Назовите номер №${esc(x.id)} волонтёру.</div>`;
-  $('viewer').hidden = false;
-  document.body.style.overflow = 'hidden';
-  if (inTg) { tg.BackButton.show(); }
+    <div class="num">${lang === 'en' ? '#' : '№'}${esc(x.id)} · ${esc(tr(x.cat))}</div>
+    <div class="name">${esc(tr(x.name))}</div>
+    ${x.size ? `<div class="size">${t().size}: ${esc(trSize(x.size))}</div>` : ''}
+    ${x.photos.length > 1 ? `<div class="hint">${t().swipe(x.photos.length)}</div>` : ''}
+    ${x.status.toLowerCase() === 'бронь' ? `<div class="hint">${t().reservedNote}</div>` : ''}
+    <div class="hint">${t().itemHint(esc(x.id))}</div>
+    <a class="act main" href="https://t.me/${VERA}" data-tg>${t().writeVera}</a>`;
+  $('close').setAttribute('aria-label', t().close);
+  $('viewer').hidden = false; document.body.style.overflow = 'hidden';
+  if (inTg) tg.BackButton.show();
 }
 function closeItem() {
-  $('viewer').hidden = true;
-  document.body.style.overflow = '';
+  $('viewer').hidden = true; document.body.style.overflow = ''; openIdx = -1;
   if (inTg) tg.BackButton.hide();
 }
+function step(d) { const sl = $('slides'); if (sl) sl.scrollTo({ left: sl.scrollLeft + d * sl.clientWidth, behavior: 'smooth' }); }
+
+/* ===== Вкладки и язык ===== */
+let tab = 'catalog';
+function renderAll() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+  document.querySelectorAll('#tabs button').forEach(b => { b.textContent = t().tabs[b.dataset.tab]; b.setAttribute('aria-pressed', b.dataset.tab === tab); });
+  ['catalog', 'how', 'about'].forEach(k => $('p-' + k).hidden = k !== tab);
+  $('p-how').innerHTML = t().how;
+  $('p-about').innerHTML = t().about;
+  renderCatalog();
+  if (openIdx >= 0) openItem(openIdx);
+}
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  tab = b.dataset.tab; renderAll(); window.scrollTo({ top: 0 });
+  if (inTg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+});
+document.querySelector('.lang').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  lang = b.dataset.lang; store.set('lang', lang); renderAll();
+});
+
+/* Ссылки: внутри Telegram t.me открываем в Telegram, остальные во внешнем браузере */
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-tg],a[data-ext]'); if (!a || !inTg) return;
+  e.preventDefault();
+  if (a.hasAttribute('data-tg')) tg.openTelegramLink(a.href); else tg.openLink(a.href);
+});
+document.querySelectorAll('a[data-ext]').forEach(a => a.target = '_blank');
 
 $('cats').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
-  current = b.dataset.cat; render(); window.scrollTo({ top: 0 });
+  current = b.dataset.cat; renderCatalog(); window.scrollTo({ top: 0 });
   if (inTg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
 });
-$('grid').addEventListener('click', e => {
-  const c = e.target.closest('.card'); if (c) openItem(items[+c.dataset.i]);
-});
+$('grid').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openItem(+c.dataset.i); });
 $('close').addEventListener('click', closeItem);
-function step(d) {
-  const sl = $('slides'); if (!sl) return;
-  sl.scrollTo({ left: sl.scrollLeft + d * sl.clientWidth, behavior: 'smooth' });
-}
 $('vimg').addEventListener('click', e => { const b = e.target.closest('.nav'); if (b) step(+b.dataset.d); });
 document.addEventListener('keydown', e => {
   if ($('viewer').hidden) return;
@@ -204,19 +397,16 @@ document.addEventListener('keydown', e => {
 if (inTg) tg.BackButton.onClick(closeItem);
 
 async function load() {
+  failed = false; loaded = false; renderCatalog();
   try {
     const r = await fetch(DATA_URL + '?t=' + Date.now());
     if (!r.ok) throw new Error(r.status);
     items = (await r.json()).items || [];
-    render();
-  } catch (err) {
-    $('grid').innerHTML = '';
-    $('state').hidden = false;
-    $('state').innerHTML = 'Не удалось загрузить каталог.<br><button class="btn" id="retry">Повторить</button>';
-    $('retry').onclick = load;
-    $('sub').textContent = '';
-  }
+    loaded = true;
+  } catch (err) { failed = true; }
+  renderCatalog();
 }
+renderAll();
 load();
 }
 </script>
