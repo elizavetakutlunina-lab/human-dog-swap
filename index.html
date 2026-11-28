@@ -5,33 +5,29 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Human Dog Swap: каталог</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* Цвета берутся из темы Telegram, вне Telegram работают запасные значения */
+/* Брендинг Human Dog (Figma): кремовый фон, чёрный текст, засечный шрифт заголовков,
+   акценты стикеров: жёлтый, розовый, голубой, и рисованные линии. */
 :root{
-  --bg:var(--tg-theme-bg-color,#ffffff);
-  --bg2:var(--tg-theme-secondary-bg-color,#f1f2f4);
-  --ink:var(--tg-theme-text-color,#111111);
-  --hint:var(--tg-theme-hint-color,#8a8f98);
-  --accent:var(--tg-theme-button-color,#2f7d4f);
-  --accent-ink:var(--tg-theme-button-text-color,#ffffff);
-}
-@media (prefers-color-scheme:dark){
-  :root{
-    --bg:var(--tg-theme-bg-color,#17191c);
-    --bg2:var(--tg-theme-secondary-bg-color,#22262a);
-    --ink:var(--tg-theme-text-color,#f2f2f2);
-    --hint:var(--tg-theme-hint-color,#8d939b);
-  }
+  --bg:#f4f3ef; --bg2:#ffffff; --line:#e3e0d7;
+  --ink:#171614; --hint:#6f6b63;
+  --yellow:#f1cd5b; --pink:#fda9dd; --blue:#84a8e8; --coral:#e8603c;
+  --accent:var(--ink); --accent-ink:var(--yellow);
+  --serif:"IBM Plex Serif",Georgia,"Times New Roman",serif;
 }
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 body{padding-bottom:env(safe-area-inset-bottom)}
-header{padding:16px 16px 8px}
-h1{margin:0;font-size:22px;line-height:1.15}
+header{position:relative;padding:20px 16px 6px}
+h1{margin:0;font:400 34px/1 var(--serif);letter-spacing:-.01em;text-transform:uppercase}
+h1 em{font-style:normal;display:inline-block;margin-left:6px;padding:2px 10px 3px;border-radius:999px;background:var(--pink);font:500 15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-transform:none;vertical-align:middle}
+.doodle{display:block;width:180px;height:22px;margin-top:6px}
 .sub{margin:4px 0 0;color:var(--hint);font-size:14px}
 .cats{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:10px 16px;background:var(--bg);scrollbar-width:none}
 .cats::-webkit-scrollbar{display:none}
-.chip{flex:none;border:0;border-radius:999px;padding:9px 14px;min-height:40px;font:inherit;font-size:15px;background:var(--bg2);color:var(--ink);cursor:pointer}
+.chip{flex:none;border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:40px;font:inherit;font-size:15px;background:var(--bg2);color:var(--ink);cursor:pointer}
 .chip span{color:var(--hint);margin-left:4px}
 .chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 .chip[aria-pressed=true] span{color:inherit;opacity:.75}
@@ -40,22 +36,22 @@ h1{margin:0;font-size:22px;line-height:1.15}
 header,.cats,.grid,.state{max-width:1200px;margin-inline:auto}
 .cats{flex-wrap:nowrap}
 @media(min-width:720px){.cats{flex-wrap:wrap;overflow:visible}}
-.card{border:0;padding:0;text-align:left;background:var(--bg2);color:var(--ink);border-radius:14px;overflow:hidden;cursor:pointer;font:inherit;display:flex;flex-direction:column}
-.ph{position:relative;height:0;padding-top:100%;background:var(--bg2)}
+.card{border:1px solid var(--line);padding:0;text-align:left;background:var(--bg2);color:var(--ink);border-radius:14px;overflow:hidden;cursor:pointer;font:inherit;display:flex;flex-direction:column}
+.ph{position:relative;height:0;padding-top:100%;background:#e9e6de}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .ph .noimg{position:absolute;inset:0;display:grid;place-items:center;color:var(--hint);font-size:13px;padding:8px;text-align:center}
 .badge{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 8px;border-radius:999px}
-.badge.res{background:#c98a00}
+.badge.res{background:var(--yellow);color:var(--ink)}
 .meta{padding:8px 10px 10px}
-.num{color:var(--hint);font-size:13px}
-.name{font-size:15px;line-height:1.25;margin-top:2px}
+.num{color:var(--hint);font:500 13px/1.2 var(--serif)}
+.name{font:400 16px/1.2 var(--serif);margin-top:3px}
 .price{margin-top:4px;font-size:14px;font-weight:600;white-space:nowrap}
 .state{padding:40px 16px;text-align:center;color:var(--hint)}
 .state button{margin-top:12px}
 .btn{border:0;border-radius:10px;padding:11px 18px;min-height:44px;font:inherit;background:var(--accent);color:var(--accent-ink);cursor:pointer}
 .viewer{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;overflow:auto}
 .viewer[hidden]{display:none}
-.vimg{position:relative;width:100%;height:min(100vw,70vh);background:#000;flex:none}
+.vimg{position:relative;width:100%;height:min(100vw,70vh);background:#e9e6de;flex:none}
 @media(min-width:720px){
   .viewer{flex-direction:row}
   .vimg{width:auto;flex:1 1 60%;height:100vh}
@@ -63,12 +59,12 @@ header,.cats,.grid,.state{max-width:1200px;margin-inline:auto}
 }
 .vimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .vbody{padding:16px}
-.vbody .name{font-size:20px;margin-top:4px}
+.vbody .name{font-size:26px;margin-top:6px;text-transform:uppercase;line-height:1.05}
 .vbody .price{font-size:17px;margin-top:8px}
 .vbody .hint{color:var(--hint);font-size:14px;margin-top:12px}
 .close{position:absolute;right:12px;top:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;cursor:pointer}
 .tg .close{display:none}
-.count{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 8px;border-radius:999px}
+.count{position:absolute;right:8px;bottom:8px;background:var(--blue);color:var(--ink);font-size:12px;padding:3px 8px;border-radius:999px}
 .size{color:var(--hint);font-size:13px;margin-top:2px;white-space:nowrap}
 .slides{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .slides::-webkit-scrollbar{display:none}
@@ -77,14 +73,15 @@ header,.cats,.grid,.state{max-width:1200px;margin-inline:auto}
 .nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;cursor:pointer}
 .nav.prev{left:10px}.nav.next{right:10px}
 .dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none}
-.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.45)}
-.dots i.on{background:#fff}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(23,22,20,.25)}
+.dots i.on{background:var(--ink)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </style>
 </head>
 <body>
 <header>
-  <h1>Human Dog Swap</h1>
+  <h1>Human Dog <em>swap</em></h1>
+  <svg class="doodle" viewBox="0 0 180 22" aria-hidden="true"><path d="M2 14c18-10 30 6 46-2s22-12 38-2 26 10 42-1 24-8 50 3" fill="none" stroke="#e8603c" stroke-width="2.2" stroke-linecap="round"/></svg>
   <p class="sub" id="sub">Загружаем каталог…</p>
 </header>
 <nav class="cats" id="cats" aria-label="Категории"></nav>
@@ -105,7 +102,7 @@ const DATA_URL = 'data/catalog.json';
 
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTg = !!(tg && tg.initData !== undefined && tg.platform && tg.platform !== 'unknown');
-if (inTg) { document.body.classList.add('tg'); tg.ready(); tg.expand(); }
+if (inTg) { document.body.classList.add('tg'); tg.ready(); tg.expand(); try { tg.setHeaderColor('#f4f3ef'); tg.setBackgroundColor('#f4f3ef'); } catch (e) {} }
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
