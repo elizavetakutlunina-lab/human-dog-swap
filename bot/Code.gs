@@ -1,0 +1,226 @@
+/**
+ * Бот Human Dog Swap (@hd_swap_bot) на Google Apps Script.
+ * Кнопки под полем ввода: Каталог (открывает Mini App), Как это работает, О нас, Помощь, смена языка.
+ *
+ * Настройка:
+ * 1. Project Settings → Script Properties → добавить BOT_TOKEN = токен из @BotFather.
+ * 2. Deploy → New deployment → Web app: Execute as «Me», Who has access «Anyone». Скопировать URL.
+ * 3. Script Properties → добавить WEBAPP_URL = этот URL.
+ * 4. Выбрать функцию setWebhook и нажать Run.
+ * После изменения кода: Deploy → Manage deployments → Edit → Version: New version → Deploy (URL не меняется).
+ */
+
+const CATALOG_URL = 'https://elizavetakutlunina-lab.github.io/human-dog-swap/';
+const VERA = 'on4igh';
+const SUPPORT = 'e_kutlunina';
+const MAP_URL = 'https://maps.app.goo.gl/nfUF4CcqeZQHoQ6W6';
+const IG_URL = 'https://instagram.com/humandog_ge';
+
+const T = {
+  ru: {
+    btn: { catalog: 'Каталог', how: 'Как это работает', about: 'О нас', help: 'Помощь', lang: 'English' },
+    start: 'Привет! Это Human Dog Swap, обменник собачьих вещей от команды Human Dog в Тбилиси.\n\nВыберите, что посмотреть, кнопками внизу.',
+    how: [
+      '<b>КАК ЭТО РАБОТАЕТ</b>',
+      '',
+      '<b>Как забрать вещь</b>',
+      '1. Выберите вещь в каталоге и запомните её номер.',
+      `2. <b>Перед визитом обязательно напишите Вере @${VERA}.</b> Вера — грумер и волонтёр, который выдаёт вещи. Она может быть занята с собакой-клиентом и не сможет вас встретить.`,
+      '3. Приходите: мы в самом центре Тбилиси. Здесь рады собакам. Если берёте одежду, лучше приходите вместе с собакой и примерьте вещь на месте.',
+      '4. Оставьте донат.',
+      '',
+      '<b>Сколько донатить</b>',
+      'Фиксированных цен нет, и мы не ограничиваем, сколько вещей можно взять. Полагаемся на вашу честность: оставьте сумму, которую считаете справедливой.',
+      'Если у вас волонтёрская собака на кураторстве или вы подобрали собаку с улицы, вещи можно взять бесплатно или за минимальный донат.',
+      '',
+      '<b>Как задонатить</b>',
+      '• наличными, любой купюрой, в бокс для донатов;',
+      '• переводом на карту Human Dog по QR-коду, он есть на точке.',
+      'Хотите помочь конкретной собаке? Напишите её имя в комментарии к переводу.',
+      '',
+      '<b>Не нашли нужное?</b>',
+      `Послеоперационных воротников, конусов и похожих вещей может не быть ни в каталоге, ни на стеллаже. Про наличие спросите у Веры @${VERA}.`,
+      '',
+      '<b>Как принести вещи</b>',
+      'Мы принимаем собачьи вещи. Платить за это не нужно. Если хочется, можно взять что-то взамен или просто порадоваться, что вещь кому-то пригодится.',
+      '• Больше всего нужны одежда, амуниция для прогулок и вещи для груминга.',
+      '• Приносите только чистые вещи в хорошем состоянии.',
+      '• Если вещами пользовалась собака, которая болела тяжёлой вирусной инфекцией, обработайте их перед тем, как отдать.',
+      '• Не кладите вещи на стеллаж сами, передайте их Вере, чтобы она их приняла.',
+      '• Если хотите отдать что-то крупное (лежанку, стойку для мисок) или вещь, которой ещё нет в каталоге (например, миски), сначала напишите Вере.'
+    ].join('\n'),
+    howButtons: [[{ text: 'Написать Вере', url: `https://t.me/${VERA}` }, { text: 'Открыть на карте', url: MAP_URL }]],
+    about: [
+      '<b>О НАС</b>',
+      '',
+      'Human Dog — команда волонтёров и медиа о собаках в Тбилиси.',
+      '',
+      '<b>Мы не приют</b>',
+      'Мы не можем забрать за вас собаку с улицы, лечить её или где-то разместить. Но мы всегда готовы:',
+      '• <b>поделиться опытом:</b> как найти передержку, в какую клинику обратиться, как увезти собаку в другую страну и не только;',
+      '• <b>помочь с пристройством.</b> Если вы куратор собаки, заполните анкету (она в хайлайтсе FAQ в нашем Instagram), и мы сделаем пост. Или просто отметьте нас в сторис о поиске передержки или дома, мы поделимся;',
+      '• <b>поддержать сборы:</b> рассказываем о сборах на собак, которые на кураторстве у волонтёров.',
+      '',
+      '<b>Human Dog Swap</b>',
+      'Наш проект, чтобы собачьи вещи не лежали без дела, а дальше служили другим собакам и их людям. Все донаты со свопа идут на сборы для собак на нашем кураторстве. Если по нашим собакам всё закрыто, передаём деньги другим волонтёрам: например, так мы помогли щенкам из Гори.'
+    ].join('\n'),
+    aboutButtons: [[{ text: 'Instagram @humandog_ge', url: IG_URL }]],
+    help: [
+      '<b>ПОМОЩЬ</b>',
+      '',
+      `Вопросы про вещи, наличие и визит: Вера @${VERA}.`,
+      `Если что-то не работает в каталоге или боте, или есть идея, как сделать удобнее: @${SUPPORT}.`
+    ].join('\n'),
+    helpButtons: [[{ text: 'Написать Вере', url: `https://t.me/${VERA}` }], [{ text: 'Сообщить о проблеме', url: `https://t.me/${SUPPORT}` }]],
+    unknown: 'Выберите раздел кнопками внизу.'
+  },
+  en: {
+    btn: { catalog: 'Catalog', how: 'How it works', about: 'About us', help: 'Help', lang: 'Русский' },
+    start: 'Hi! This is Human Dog Swap, a dog-items swap by the Human Dog team in Tbilisi.\n\nUse the buttons below to choose what to see.',
+    how: [
+      '<b>HOW IT WORKS</b>',
+      '',
+      '<b>How to get an item</b>',
+      '1. Pick an item in the catalog and note its number.',
+      `2. <b>Be sure to message Vera @${VERA} before you come.</b> Vera is a groomer and the volunteer who hands out items. She may be busy with a dog client and unable to meet you.`,
+      "3. Come by: we're in the very center of Tbilisi. Dogs are welcome. If you're taking clothes, it's best to bring your dog and try them on.",
+      '4. Leave a donation.',
+      '',
+      '<b>How much to donate</b>',
+      "There are no fixed prices, and we don't limit how many items you take. We rely on your honesty: leave the amount you think is fair.",
+      'If you have a volunteer dog in your care or picked up a dog from the street, you can take items for free or for a minimal donation.',
+      '',
+      '<b>How to donate</b>',
+      '• cash, any banknote, into the donation box;',
+      '• bank transfer to the Human Dog card via the QR code at the spot.',
+      'Want to help a specific dog? Put its name in the transfer comment.',
+      '',
+      "<b>Can't find what you need?</b>",
+      `Post-surgery collars, cones and similar items may not be in the catalog or on the shelf. Ask Vera @${VERA} whether they're available.`,
+      '',
+      '<b>How to bring items</b>',
+      "We accept dog things. You don't pay anything for it. If you like, you can take something in return, or just be glad the item will be useful to someone.",
+      '• We need clothes, walking gear and grooming items the most.',
+      '• Bring only clean items in good condition.',
+      '• If the items were used by a dog that had a serious viral infection, disinfect them before giving them away.',
+      "• Don't put items on the shelf yourself; hand them to Vera so she can accept them.",
+      '• If you want to give something large (a dog bed, a bowl stand) or something not yet in the catalog (like bowls), message Vera first.'
+    ].join('\n'),
+    howButtons: [[{ text: 'Message Vera', url: `https://t.me/${VERA}` }, { text: 'Open in Maps', url: MAP_URL }]],
+    about: [
+      '<b>ABOUT US</b>',
+      '',
+      'Human Dog is a volunteer team and media about dogs in Tbilisi.',
+      '',
+      "<b>We're not a shelter</b>",
+      "We can't take a street dog off your hands, treat it or house it. But we're always ready to:",
+      '• <b>share experience:</b> how to find a foster home, which vet clinic to go to, how to take a dog to another country, and more;',
+      "• <b>help with rehoming.</b> If you're a dog's curator, fill in the form (it's in the FAQ highlights on our Instagram) and we'll make a post. Or just tag us in your stories about looking for a foster or a home, and we'll share it;",
+      "• <b>support fundraisers:</b> we spread the word about fundraisers for dogs in volunteers' care.",
+      '',
+      '<b>Human Dog Swap</b>',
+      "Our project so dog things don't sit around unused but keep serving other dogs and their people. All swap donations go to fundraisers for dogs in our care. If ours are fully covered, we pass the money on to other volunteers: that's how we helped puppies from Gori."
+    ].join('\n'),
+    aboutButtons: [[{ text: 'Instagram @humandog_ge', url: IG_URL }]],
+    help: [
+      '<b>HELP</b>',
+      '',
+      `Questions about items, availability and visits: Vera @${VERA}.`,
+      `If something doesn't work in the catalog or the bot, or you have an idea how to make it better: @${SUPPORT}.`
+    ].join('\n'),
+    helpButtons: [[{ text: 'Message Vera', url: `https://t.me/${VERA}` }], [{ text: 'Report a problem', url: `https://t.me/${SUPPORT}` }]],
+    unknown: 'Choose a section with the buttons below.'
+  }
+};
+
+function keyboard(lang) {
+  const b = T[lang].btn;
+  return {
+    keyboard: [
+      [{ text: b.catalog, web_app: { url: CATALOG_URL } }],
+      [{ text: b.how }, { text: b.about }],
+      [{ text: b.help }, { text: b.lang }]
+    ],
+    resize_keyboard: true,
+    is_persistent: true
+  };
+}
+
+function doPost(e) {
+  try {
+    const update = JSON.parse(e.postData.contents);
+    // Apps Script отвечает Telegram редиректом, и Telegram может прислать то же обновление повторно.
+    // Запоминаем обработанные update_id на 6 часов, чтобы не отвечать дважды.
+    const cache = CacheService.getScriptCache();
+    const key = 'u' + update.update_id;
+    if (cache.get(key)) return ContentService.createTextOutput('ok');
+    cache.put(key, '1', 21600);
+    handle(update);
+  } catch (err) {
+    console.error(err);
+  }
+  return ContentService.createTextOutput('ok');
+}
+
+function handle(update) {
+  const msg = update.message;
+  if (!msg || !msg.text || msg.chat.type !== 'private') return;
+  const chatId = msg.chat.id;
+  const text = msg.text.trim();
+  const props = PropertiesService.getScriptProperties();
+  let lang = props.getProperty('lang_' + chatId);
+  if (!lang) {
+    const code = (msg.from && msg.from.language_code) || 'ru';
+    lang = /^(ru|uk|be|kk)/i.test(code) ? 'ru' : 'en';
+  }
+
+  if (text === T.ru.btn.lang || text === T.en.btn.lang) {
+    lang = text === T.ru.btn.lang ? 'en' : 'ru';
+    props.setProperty('lang_' + chatId, lang);
+    return send(chatId, T[lang].start, keyboard(lang));
+  }
+  // Кнопки распознаём на обоих языках, ответ на языке нажатой кнопки
+  for (const l of ['ru', 'en']) {
+    const b = T[l].btn;
+    if (text === b.how) return send(chatId, T[l].how, { inline_keyboard: T[l].howButtons });
+    if (text === b.about) return send(chatId, T[l].about, { inline_keyboard: T[l].aboutButtons });
+    if (text === b.help) return send(chatId, T[l].help, { inline_keyboard: T[l].helpButtons });
+  }
+  if (text.startsWith('/start')) return send(chatId, T[lang].start, keyboard(lang));
+  if (text === '/help') return send(chatId, T[lang].help, { inline_keyboard: T[lang].helpButtons });
+  return send(chatId, T[lang].unknown, keyboard(lang));
+}
+
+function send(chatId, text, markup) {
+  const token = PropertiesService.getScriptProperties().getProperty('BOT_TOKEN');
+  UrlFetchApp.fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: 'post',
+    contentType: 'application/json',
+    muteHttpExceptions: true,
+    payload: JSON.stringify({
+      chat_id: chatId, text: text, parse_mode: 'HTML',
+      disable_web_page_preview: true, reply_markup: markup
+    })
+  });
+}
+
+/** Запустить один раз после публикации (Run → setWebhook). */
+function setWebhook() {
+  const props = PropertiesService.getScriptProperties();
+  const token = props.getProperty('BOT_TOKEN');
+  const url = props.getProperty('WEBAPP_URL');
+  if (!token || !url) throw new Error('Добавьте BOT_TOKEN и WEBAPP_URL в Script Properties');
+  const api = `https://api.telegram.org/bot${token}`;
+  console.log(UrlFetchApp.fetch(`${api}/setWebhook?drop_pending_updates=true&url=${encodeURIComponent(url)}`).getContentText());
+  // Команды в меню бота
+  UrlFetchApp.fetch(`${api}/setMyCommands`, { method: 'post', contentType: 'application/json',
+    payload: JSON.stringify({ commands: [{ command: 'start', description: 'Меню' }, { command: 'help', description: 'Помощь' }] }) });
+  UrlFetchApp.fetch(`${api}/setMyCommands`, { method: 'post', contentType: 'application/json',
+    payload: JSON.stringify({ commands: [{ command: 'start', description: 'Menu' }, { command: 'help', description: 'Help' }], language_code: 'en' }) });
+}
+
+/** Проверка: что Telegram знает о вебхуке (Run → checkWebhook, смотреть Execution log). */
+function checkWebhook() {
+  const token = PropertiesService.getScriptProperties().getProperty('BOT_TOKEN');
+  console.log(UrlFetchApp.fetch(`https://api.telegram.org/bot${token}/getWebhookInfo`).getContentText());
+}

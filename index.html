@@ -80,26 +80,12 @@ header,.cats,.grid,.state{max-width:1200px;margin-inline:auto}
 .dots i.on{background:var(--ink)}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 
-/* Вкладки, язык, справка */
-body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+/* Язык и кнопки */
+body{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .lang{display:flex;border:1px solid var(--line);border-radius:999px;background:var(--bg2);overflow:hidden;flex:none;margin-top:4px}
 .lang button{border:0;background:none;font:500 13px/1 inherit;font-family:inherit;padding:9px 12px;min-height:36px;color:var(--hint);cursor:pointer}
 .lang button[aria-pressed=true]{background:var(--ink);color:#fff}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
-.tabs button{flex:1 1 0;max-width:220px;border:0;border-radius:12px;background:none;min-height:46px;font:500 14px/1.2 inherit;font-family:inherit;color:var(--hint);cursor:pointer;padding:6px}
-.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
-.page[hidden]{display:none}
-.info{max-width:720px;margin:0 auto;padding:8px 16px 32px}
-.info h2{font:400 30px/1.05 var(--serif);text-transform:uppercase;margin:18px 0 12px}
-.info h3{font:500 19px/1.2 var(--serif);margin:26px 0 8px}
-.info p,.info li{font-size:16px;line-height:1.5}
-.info p{margin:0 0 10px}
-.info ul,.info ol{margin:0 0 10px;padding-left:22px}
-.info li{margin-bottom:6px}
-.info a{color:var(--ink);text-decoration-color:var(--blue);text-decoration-thickness:2px;text-underline-offset:3px}
-.note{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;padding:12px 14px;margin:12px 0}
-.actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
 .act{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid var(--ink);background:var(--bg2);color:var(--ink)!important;text-decoration:none!important;font-size:15px}
 .act.main{background:var(--ink);color:#fff!important}
 .vbody .act{margin-top:16px}
@@ -116,18 +102,12 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   <svg class="doodle" viewBox="0 0 180 22" aria-hidden="true"><path d="M2 14c18-10 30 6 46-2s22-12 38-2 26 10 42-1 24-8 50 3" fill="none" stroke="#79aaf5" stroke-width="2.2" stroke-linecap="round"/></svg>
 </header>
 
-<section class="page" id="p-catalog">
+<section id="p-catalog">
   <p class="sub" id="sub" style="max-width:1200px;margin:0 auto;padding:0 16px"></p>
   <nav class="cats" id="cats"></nav>
   <main class="grid" id="grid"></main>
   <div class="state" id="state" hidden></div>
 </section>
-<section class="page info" id="p-how" hidden></section>
-<section class="page info" id="p-about" hidden></section>
-
-<nav class="tabs" id="tabs">
-  <button data-tab="catalog"></button><button data-tab="how"></button><button data-tab="about"></button>
-</nav>
 
 <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true">
   <button class="close" id="close">×</button>
@@ -140,8 +120,6 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 /* Данные собирает GitHub Action из Google Таблицы каждые 15 минут: data/catalog.json и фото в img/. */
 const DATA_URL = 'data/catalog.json';
 const VERA = 'on4igh';
-const MAP_URL = 'https://maps.app.goo.gl/nfUF4CcqeZQHoQ6W6';
-const IG_URL = 'https://instagram.com/humandog_ge';
 
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTg = !!(tg && tg.initData !== undefined && tg.platform && tg.platform !== 'unknown');
@@ -156,7 +134,6 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 const veraLink = `<a href="https://t.me/${VERA}" data-tg>@${VERA}</a>`;
 const T = {
   ru: {
-    tabs: { catalog: 'Каталог', how: 'Как это работает', about: 'О нас' },
     all: 'Все', loading: 'Загружаем каталог…', empty: 'Каталог пуст', emptyCat: 'В этой категории пока ничего нет',
     error: 'Не удалось загрузить каталог.', retry: 'Повторить', noPhoto: 'Нет фото', photoFail: 'Фото не загрузилось',
     count: n => `${n} ${plural(n, ['вещь', 'вещи', 'вещей'])} в наличии`, photos: n => `${n} фото`,
@@ -164,52 +141,8 @@ const T = {
     swipe: n => `${n} фото, листайте стрелками или свайпом`,
     itemHint: id => `Запомните номер №${id} и перед визитом напишите Вере.`,
     writeVera: 'Написать Вере', close: 'Закрыть', prev: 'Предыдущее фото', next: 'Следующее фото',
-    how: `
-<h2>Как это работает</h2>
-<h3>Как забрать вещь</h3>
-<ol>
-<li>Выберите вещь в каталоге и запомните её номер.</li>
-<li><b>Перед визитом обязательно напишите Вере ${veraLink}.</b> Вера — грумер и волонтёр, который выдаёт вещи. Она может быть занята с собакой-клиентом и не сможет вас встретить.</li>
-<li>Приходите: мы в самом центре Тбилиси. Здесь рады собакам. Если берёте одежду, лучше приходите вместе с собакой и примерьте вещь на месте.</li>
-<li>Оставьте донат.</li>
-</ol>
-<div class="actions"><a class="act main" href="https://t.me/${VERA}" data-tg>Написать Вере</a><a class="act" href="${MAP_URL}" data-ext>Открыть на карте</a></div>
-<h3>Сколько донатить</h3>
-<p>Фиксированных цен нет, и мы не ограничиваем, сколько вещей можно взять. Полагаемся на вашу честность: оставьте сумму, которую считаете справедливой.</p>
-<div class="note">Если у вас волонтёрская собака на кураторстве или вы подобрали собаку с улицы, вещи можно взять бесплатно или за минимальный донат.</div>
-<h3>Как задонатить</h3>
-<ul>
-<li>наличными, любой купюрой, в бокс для донатов;</li>
-<li>переводом на карту Human Dog по QR-коду, он есть на точке.</li>
-</ul>
-<p>Хотите помочь конкретной собаке? Напишите её имя в комментарии к переводу.</p>
-<h3>Не нашли нужное?</h3>
-<p>Послеоперационных воротников, конусов и похожих вещей может не быть ни в каталоге, ни на стеллаже. Про наличие спросите у Веры ${veraLink}.</p>
-<h3>Как принести вещи</h3>
-<p>Мы принимаем собачьи вещи. Платить за это не нужно. Если хочется, можно взять что-то взамен или просто порадоваться, что вещь кому-то пригодится.</p>
-<ul>
-<li>Больше всего нужны одежда, амуниция для прогулок и вещи для груминга.</li>
-<li>Приносите только чистые вещи в хорошем состоянии.</li>
-<li>Если вещами пользовалась собака, которая болела тяжёлой вирусной инфекцией, обработайте их перед тем, как отдать.</li>
-<li>Не кладите вещи на стеллаж сами, передайте их Вере, чтобы она их приняла.</li>
-<li>Если хотите отдать что-то крупное (лежанку, стойку для мисок) или вещь, которой ещё нет в каталоге (например, миски), сначала напишите Вере.</li>
-</ul>`,
-    about: `
-<h2>О нас</h2>
-<p>Human Dog — команда волонтёров и медиа о собаках в Тбилиси.</p>
-<h3>Мы не приют</h3>
-<p>Мы не можем забрать за вас собаку с улицы, лечить её или где-то разместить. Но мы всегда готовы:</p>
-<ul>
-<li><b>поделиться опытом:</b> как найти передержку, в какую клинику обратиться, как увезти собаку в другую страну и не только;</li>
-<li><b>помочь с пристройством.</b> Если вы куратор собаки, заполните анкету (она в хайлайтсе FAQ в нашем Instagram), и мы сделаем пост. Или просто отметьте нас в сторис о поиске передержки или дома, мы поделимся;</li>
-<li><b>поддержать сборы:</b> рассказываем о сборах на собак, которые на кураторстве у волонтёров.</li>
-</ul>
-<h3>Human Dog Swap</h3>
-<p>Наш проект, чтобы собачьи вещи не лежали без дела, а дальше служили другим собакам и их людям. Все донаты со свопа идут на сборы для собак на нашем кураторстве. Если по нашим собакам всё закрыто, передаём деньги другим волонтёрам: например, так мы помогли щенкам из Гори.</p>
-<div class="actions"><a class="act main" href="${IG_URL}" data-ext>Instagram @humandog_ge</a></div>`
   },
   en: {
-    tabs: { catalog: 'Catalog', how: 'How it works', about: 'About us' },
     all: 'All', loading: 'Loading the catalog…', empty: 'The catalog is empty', emptyCat: 'Nothing in this category yet',
     error: 'Could not load the catalog.', retry: 'Try again', noPhoto: 'No photo', photoFail: 'Photo did not load',
     count: n => `${n} ${n === 1 ? 'item' : 'items'} available`, photos: n => `${n} photos`,
@@ -217,49 +150,6 @@ const T = {
     swipe: n => `${n} photos, use the arrows or swipe`,
     itemHint: id => `Remember number #${id} and message Vera before you come.`,
     writeVera: 'Message Vera', close: 'Close', prev: 'Previous photo', next: 'Next photo',
-    how: `
-<h2>How it works</h2>
-<h3>How to get an item</h3>
-<ol>
-<li>Pick an item in the catalog and note its number.</li>
-<li><b>Be sure to message Vera ${veraLink} before you come.</b> Vera is a groomer and the volunteer who hands out items. She may be busy with a dog client and unable to meet you.</li>
-<li>Come by: we're in the very center of Tbilisi. Dogs are welcome. If you're taking clothes, it's best to bring your dog and try them on.</li>
-<li>Leave a donation.</li>
-</ol>
-<div class="actions"><a class="act main" href="https://t.me/${VERA}" data-tg>Message Vera</a><a class="act" href="${MAP_URL}" data-ext>Open in Maps</a></div>
-<h3>How much to donate</h3>
-<p>There are no fixed prices, and we don't limit how many items you take. We rely on your honesty: leave the amount you think is fair.</p>
-<div class="note">If you have a volunteer dog in your care or picked up a dog from the street, you can take items for free or for a minimal donation.</div>
-<h3>How to donate</h3>
-<ul>
-<li>cash, any banknote, into the donation box;</li>
-<li>bank transfer to the Human Dog card via the QR code at the spot.</li>
-</ul>
-<p>Want to help a specific dog? Put its name in the transfer comment.</p>
-<h3>Can't find what you need?</h3>
-<p>Post-surgery collars, cones and similar items may not be in the catalog or on the shelf. Ask Vera ${veraLink} whether they're available.</p>
-<h3>How to bring items</h3>
-<p>We accept dog things. You don't pay anything for it. If you like, you can take something in return, or just be glad the item will be useful to someone.</p>
-<ul>
-<li>We need clothes, walking gear and grooming items the most.</li>
-<li>Bring only clean items in good condition.</li>
-<li>If the items were used by a dog that had a serious viral infection, disinfect them before giving them away.</li>
-<li>Don't put items on the shelf yourself; hand them to Vera so she can accept them.</li>
-<li>If you want to give something large (a dog bed, a bowl stand) or something not yet in the catalog (like bowls), message Vera first.</li>
-</ul>`,
-    about: `
-<h2>About us</h2>
-<p>Human Dog is a volunteer team and media about dogs in Tbilisi.</p>
-<h3>We're not a shelter</h3>
-<p>We can't take a street dog off your hands, treat it or house it. But we're always ready to:</p>
-<ul>
-<li><b>share experience:</b> how to find a foster home, which vet clinic to go to, how to take a dog to another country, and more;</li>
-<li><b>help with rehoming.</b> If you're a dog's curator, fill in the form (it's in the FAQ highlights on our Instagram) and we'll make a post. Or just tag us in your stories about looking for a foster or a home, and we'll share it;</li>
-<li><b>support fundraisers:</b> we spread the word about fundraisers for dogs in volunteers' care.</li>
-</ul>
-<h3>Human Dog Swap</h3>
-<p>Our project so dog things don't sit around unused but keep serving other dogs and their people. All swap donations go to fundraisers for dogs in our care. If ours are fully covered, we pass the money on to other volunteers: that's how we helped puppies from Gori.</p>
-<div class="actions"><a class="act main" href="${IG_URL}" data-ext>Instagram @humandog_ge</a></div>`
   }
 };
 /* Перевод значений из таблицы на английский. Новые названия без перевода показываются по-русски. */
@@ -350,23 +240,13 @@ function closeItem() {
 }
 function step(d) { const sl = $('slides'); if (sl) sl.scrollTo({ left: sl.scrollLeft + d * sl.clientWidth, behavior: 'smooth' }); }
 
-/* ===== Вкладки и язык ===== */
-let tab = 'catalog';
+/* ===== Язык ===== */
 function renderAll() {
   document.documentElement.lang = lang;
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
-  document.querySelectorAll('#tabs button').forEach(b => { b.textContent = t().tabs[b.dataset.tab]; b.setAttribute('aria-pressed', b.dataset.tab === tab); });
-  ['catalog', 'how', 'about'].forEach(k => $('p-' + k).hidden = k !== tab);
-  $('p-how').innerHTML = t().how;
-  $('p-about').innerHTML = t().about;
   renderCatalog();
   if (openIdx >= 0) openItem(openIdx);
 }
-$('tabs').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  tab = b.dataset.tab; renderAll(); window.scrollTo({ top: 0 });
-  if (inTg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
-});
 document.querySelector('.lang').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   lang = b.dataset.lang; store.set('lang', lang); renderAll();
