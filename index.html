@@ -36,8 +36,10 @@ h1{margin:0;font-size:22px;line-height:1.15}
 .chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 .chip[aria-pressed=true] span{color:inherit;opacity:.75}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:6px 16px 24px}
-@media(min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:860px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:520px){.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}}
+header,.cats,.grid,.state{max-width:1200px;margin-inline:auto}
+.cats{flex-wrap:nowrap}
+@media(min-width:720px){.cats{flex-wrap:wrap;overflow:visible}}
 .card{border:0;padding:0;text-align:left;background:var(--bg2);color:var(--ink);border-radius:14px;overflow:hidden;cursor:pointer;font:inherit;display:flex;flex-direction:column}
 .ph{position:relative;height:0;padding-top:100%;background:var(--bg2)}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -53,7 +55,12 @@ h1{margin:0;font-size:22px;line-height:1.15}
 .btn{border:0;border-radius:10px;padding:11px 18px;min-height:44px;font:inherit;background:var(--accent);color:var(--accent-ink);cursor:pointer}
 .viewer{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;overflow:auto}
 .viewer[hidden]{display:none}
-.vimg{position:relative;width:100%;height:min(100vw,70vh);background:#000}
+.vimg{position:relative;width:100%;height:min(100vw,70vh);background:#000;flex:none}
+@media(min-width:720px){
+  .viewer{flex-direction:row}
+  .vimg{width:auto;flex:1 1 60%;height:100vh}
+  .vbody{flex:0 0 min(360px,40%);padding:56px 24px 24px;overflow:auto}
+}
 .vimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .vbody{padding:16px}
 .vbody .name{font-size:20px;margin-top:4px}
@@ -67,6 +74,8 @@ h1{margin:0;font-size:22px;line-height:1.15}
 .slides::-webkit-scrollbar{display:none}
 .slide{position:relative;flex:0 0 100%;scroll-snap-align:center}
 .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;cursor:pointer}
+.nav.prev{left:10px}.nav.next{right:10px}
 .dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none}
 .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.45)}
 .dots i.on{background:#fff}
@@ -147,7 +156,7 @@ function plural(n) {
 function openItem(x) {
   $('vimg').innerHTML = x.photos.length
     ? `<div class="slides" id="slides">${x.photos.map(p => `<div class="slide"><img alt="${esc(x.name)}" src="${full(p)}"></div>`).join('')}</div>`
-      + (x.photos.length > 1 ? `<div class="dots" id="dots">${x.photos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : '')
+      + (x.photos.length > 1 ? `<button class="nav prev" data-d="-1" aria-label="Предыдущее фото">‹</button><button class="nav next" data-d="1" aria-label="Следующее фото">›</button><div class="dots" id="dots">${x.photos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : '')
     : imgHTML('', x.name);
   const sl = $('slides');
   if (sl && x.photos.length > 1) sl.addEventListener('scroll', () => {
@@ -159,7 +168,7 @@ function openItem(x) {
     <div class="name">${esc(x.name)}</div>
     ${x.size ? `<div class="size">Размер: ${esc(x.size)}</div>` : ''}
     ${x.price ? `<div class="price">от ${esc(x.price)} ₾</div>` : ''}
-    ${x.photos.length > 1 ? '<div class="hint">Листайте фото вбок</div>' : ''}
+    ${x.photos.length > 1 ? `<div class="hint">${x.photos.length} фото, листайте стрелками или свайпом</div>` : ''}
     ${x.status.toLowerCase() === 'бронь' ? '<div class="hint">Сейчас забронировано</div>' : ''}
     <div class="hint">Назовите номер №${esc(x.id)} волонтёру.</div>`;
   $('viewer').hidden = false;
@@ -181,7 +190,17 @@ $('grid').addEventListener('click', e => {
   const c = e.target.closest('.card'); if (c) openItem(items[+c.dataset.i]);
 });
 $('close').addEventListener('click', closeItem);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeItem(); });
+function step(d) {
+  const sl = $('slides'); if (!sl) return;
+  sl.scrollTo({ left: sl.scrollLeft + d * sl.clientWidth, behavior: 'smooth' });
+}
+$('vimg').addEventListener('click', e => { const b = e.target.closest('.nav'); if (b) step(+b.dataset.d); });
+document.addEventListener('keydown', e => {
+  if ($('viewer').hidden) return;
+  if (e.key === 'Escape') closeItem();
+  if (e.key === 'ArrowLeft') step(-1);
+  if (e.key === 'ArrowRight') step(1);
+});
 if (inTg) tg.BackButton.onClick(closeItem);
 
 async function load() {
