@@ -104,7 +104,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const thumb = id => `img/${id}_t.jpg`;
 const full = id => `img/${id}_f.jpg`;
 function imgHTML(src, alt) {
-  return src ? `<img loading="lazy" alt="${esc(alt)}" src="${src}">` : '<div class="noimg">Нет фото</div>';
+  return src ? `<img decoding="async" alt="${esc(alt)}" src="${src}">` : '<div class="noimg">Нет фото</div>';
 }
 document.addEventListener('error', e => {
   const im = e.target;
