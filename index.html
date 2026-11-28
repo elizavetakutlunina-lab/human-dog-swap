@@ -8,13 +8,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* Брендинг Human Dog (Figma): кремовый фон, чёрный текст, засечный шрифт заголовков,
-   акценты стикеров: жёлтый, розовый, голубой, и рисованные линии. */
+/* Брендинг Human Dog (Figma). Палитра стикеров: голубой, розовый, жёлтый, коралловый, тёмный #303030.
+   Правило: на одном экране не больше одного-двух акцентов.
+   Голубой: активная категория и линия под логотипом. Розовый: метка «swap».
+   Жёлтый: только «Бронь». Коралловый: в запасе, сейчас не используется. */
 :root{
   --bg:#f4f3ef; --bg2:#ffffff; --line:#e3e0d7;
-  --ink:#171614; --hint:#6f6b63;
-  --yellow:#f1cd5b; --pink:#fda9dd; --blue:#79aaf5; --sticker:#303030; --coral:#e8603c;
-  --accent:var(--sticker); --accent-ink:var(--yellow);
+  --ink:#303030; --hint:#6f6b63;
+  --yellow:#f2d360; --pink:#f2a2d5; --blue:#79aaf5; --coral:#e27658;
+  --accent:var(--blue); --accent-ink:var(--ink);
   --serif:"IBM Plex Serif",Georgia,"Times New Roman",serif;
 }
 *{box-sizing:border-box;min-width:0}
@@ -30,7 +32,7 @@ h1 em{font-style:normal;display:inline-block;margin-bottom:6px;padding:2px 10px 
 .cats::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);border-radius:999px;padding:9px 14px;min-height:40px;font:inherit;font-size:15px;background:var(--bg2);color:var(--ink);cursor:pointer}
 .chip span{color:var(--hint);margin-left:4px}
-.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .chip[aria-pressed=true] span{color:inherit;opacity:.75}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:6px 16px 24px}
 @media(min-width:520px){.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}}
@@ -65,7 +67,7 @@ header,.cats,.grid,.state{max-width:1200px;margin-inline:auto}
 .vbody .hint{color:var(--hint);font-size:14px;margin-top:12px}
 .close{position:absolute;right:12px;top:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;cursor:pointer}
 .tg .close{display:none}
-.count{position:absolute;right:8px;bottom:8px;background:var(--blue);color:var(--ink);font-size:12px;padding:3px 8px;border-radius:999px}
+.count{position:absolute;right:8px;bottom:8px;background:var(--ink);color:#fff;font-size:12px;padding:3px 8px;border-radius:999px}
 .size{color:var(--hint);font-size:13px;margin-top:2px;white-space:nowrap}
 .slides{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .slides::-webkit-scrollbar{display:none}
@@ -76,13 +78,13 @@ header,.cats,.grid,.state{max-width:1200px;margin-inline:auto}
 .dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none}
 .dots i{width:7px;height:7px;border-radius:50%;background:rgba(23,22,20,.25)}
 .dots i.on{background:var(--ink)}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 </style>
 </head>
 <body>
 <header>
   <h1><img class="logo" src="assets/logo.png" alt="Human Dog" width="116" height="77"><em>swap</em></h1>
-  <svg class="doodle" viewBox="0 0 180 22" aria-hidden="true"><path d="M2 14c18-10 30 6 46-2s22-12 38-2 26 10 42-1 24-8 50 3" fill="none" stroke="#e8603c" stroke-width="2.2" stroke-linecap="round"/></svg>
+  <svg class="doodle" viewBox="0 0 180 22" aria-hidden="true"><path d="M2 14c18-10 30 6 46-2s22-12 38-2 26 10 42-1 24-8 50 3" fill="none" stroke="#79aaf5" stroke-width="2.2" stroke-linecap="round"/></svg>
   <p class="sub" id="sub">Загружаем каталог…</p>
 </header>
 <nav class="cats" id="cats" aria-label="Категории"></nav>
