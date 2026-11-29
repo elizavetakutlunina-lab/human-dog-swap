@@ -2,10 +2,10 @@
  * Бот Human Dog Swap (@hd_swap_bot) на Cloudflare Workers.
  * Кнопки под полем ввода: Каталог (Mini App), Как это работает, О нас, Помощь, смена языка.
  *
- * Настройка:
- * 1. Cloudflare → Workers & Pages → Create → Worker → Deploy, затем Edit code: вставить этот файл, Deploy.
- * 2. Settings → Variables and Secrets → Add: тип Secret, имя BOT_TOKEN, значение — токен из @BotFather. Deploy.
- * 3. Открыть в браузере https://<адрес-воркера>/setup — бот подключится, страница покажет ответ Telegram.
+ * Деплой: Cloudflare Workers Builds собирает воркер hd-swap-bot из этого репозитория
+ * при каждом изменении папки bot/ или wrangler.toml.
+ * Секрет BOT_TOKEN задаётся в Cloudflare: Settings → Variables and Secrets.
+ * После первого деплоя открыть https://hd-swap-bot.elizaveta-kutlunina.workers.dev/setup
  */
 
 const CATALOG_URL = 'https://elizavetakutlunina-lab.github.io/human-dog-swap/';
