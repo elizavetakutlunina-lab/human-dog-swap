@@ -1,0 +1,8 @@
+# Cloudflare Worker для Telegram-бота (@hd_swap_bot). Собирается из этого репозитория.
+name = "hd-swap-bot"
+main = "bot/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[observability]
+enabled = true
