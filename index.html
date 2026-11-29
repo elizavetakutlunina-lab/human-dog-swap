@@ -73,6 +73,9 @@ header,.cats,.grid,.state{max-width:1200px;margin-inline:auto}
 .slides::-webkit-scrollbar{display:none}
 .slide{position:relative;flex:0 0 100%;scroll-snap-align:center}
 .slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.slide .lo{filter:blur(6px);transform:scale(1.02)}
+.slide .hi{opacity:0;transition:opacity .25s}
+.slide .hi.on{opacity:1}
 .nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;cursor:pointer}
 .nav.prev{left:10px}.nav.next{right:10px}
 .dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none}
@@ -172,11 +175,18 @@ const tr = v => lang === 'en' ? (EN[v] || v) : v;
 const trSize = v => lang === 'en' ? v.replace(/\s?см$/, ' cm').replace(/\s?м$/, ' m') : v;
 
 /* ===== Каталог ===== */
-const thumb = id => `img/${id}_t.jpg`;
-const full = id => `img/${id}_f.jpg`;
-const imgHTML = (src, alt) => src ? `<img decoding="async" alt="${esc(alt)}" src="${src}">` : `<div class="noimg">${t().noPhoto}</div>`;
+const thumb = id => `img/${id}_t.webp`;
+const full = id => `img/${id}_f.webp`;
+/* Превью грузятся, только когда карточка подходит к экрану (своя ленивая загрузка: встроенная не срабатывает в Telegram на компьютере) */
+const imgHTML = (src, alt) => src ? `<img decoding="async" alt="${esc(alt)}" data-src="${src}">` : `<div class="noimg">${t().noPhoto}</div>`;
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+  entries.forEach(en => { if (en.isIntersecting) { const im = en.target; im.src = im.dataset.src; io.unobserve(im); } });
+}, { rootMargin: '400px 0px' }) : null;
+function watchImages(root) {
+  root.querySelectorAll('img[data-src]:not([src])').forEach(im => io ? io.observe(im) : (im.src = im.dataset.src));
+}
 document.addEventListener('error', e => {
-  const im = e.target; if (im.tagName !== 'IMG' || im.classList.contains('logo')) return;
+  const im = e.target; if (im.tagName !== 'IMG' || im.classList.contains('logo') || im.classList.contains('lo')) return;
   const d = document.createElement('div'); d.className = 'noimg'; d.textContent = t().photoFail; im.replaceWith(d);
 }, true);
 
@@ -206,6 +216,7 @@ function renderCatalog() {
         ${x.size ? `<div class="size">${esc(trSize(x.size))}</div>` : ''}
       </div>
     </button>`).join('');
+  watchImages($('grid'));
   $('state').hidden = list.length > 0;
   if (!list.length) { $('state').hidden = false; $('state').textContent = items.length ? t().emptyCat : t().empty; }
 }
@@ -214,7 +225,7 @@ let openIdx = -1;
 function openItem(i) {
   const x = items[i]; openIdx = i;
   $('vimg').innerHTML = x.photos.length
-    ? `<div class="slides" id="slides">${x.photos.map(p => `<div class="slide"><img alt="${esc(tr(x.name))}" src="${full(p)}"></div>`).join('')}</div>`
+    ? `<div class="slides" id="slides">${x.photos.map(p => `<div class="slide"><img class="lo" alt="" src="${thumb(p)}"><img class="hi" alt="${esc(tr(x.name))}" src="${full(p)}" onload="this.classList.add('on')"></div>`).join('')}</div>`
       + (x.photos.length > 1 ? `<button class="nav prev" data-d="-1" aria-label="${t().prev}">‹</button><button class="nav next" data-d="1" aria-label="${t().next}">›</button><div class="dots" id="dots">${x.photos.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</div>` : '')
     : imgHTML('', x.name);
   const sl = $('slides');

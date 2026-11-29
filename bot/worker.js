@@ -20,6 +20,15 @@ const ADDRESS = {
 };
 const IG_URL = 'https://instagram.com/humandog_ge';
 
+const DESCRIPTION = {
+  ru: 'Собачий своп Human Dog в Тбилиси. Одежда, амуниция и вещи для груминга, которые можно забрать за донат. Все донаты идут собакам на кураторстве.\n\nЖми «Старт», чтобы открыть каталог.',
+  en: "Human Dog's dog swap in Tbilisi. Clothes, walking gear and grooming items you can take for a donation. All donations go to dogs in our care.\n\nTap Start to open the catalog."
+};
+const SHORT_DESCRIPTION = {
+  ru: 'Собачий своп в Тбилиси: вещи для собак за донат. Донаты идут собакам на кураторстве.',
+  en: 'Dog swap in Tbilisi: dog things for a donation. Donations go to dogs in our care.'
+};
+
 const T = {
   ru: {
     btn: { catalog: 'Каталог', how: 'Как это работает', about: 'О нас', help: 'Помощь', lang: 'English' },
@@ -231,7 +240,12 @@ export default {
       const res = {
         webhook: await tg(env, 'setWebhook', { url: url.origin + '/webhook', secret_token: secret, drop_pending_updates: true, allowed_updates: ['message'] }),
         commands_ru: await tg(env, 'setMyCommands', { commands: [{ command: 'start', description: 'Меню' }, { command: 'help', description: 'Помощь' }] }),
-        commands_en: await tg(env, 'setMyCommands', { commands: [{ command: 'start', description: 'Menu' }, { command: 'help', description: 'Help' }], language_code: 'en' })
+        commands_en: await tg(env, 'setMyCommands', { commands: [{ command: 'start', description: 'Menu' }, { command: 'help', description: 'Help' }], language_code: 'en' }),
+        // Текст в пустом чате до «Старта» и короткое описание в профиле бота
+        description_ru: await tg(env, 'setMyDescription', { description: DESCRIPTION.ru }),
+        description_en: await tg(env, 'setMyDescription', { description: DESCRIPTION.en, language_code: 'en' }),
+        short_ru: await tg(env, 'setMyShortDescription', { short_description: SHORT_DESCRIPTION.ru }),
+        short_en: await tg(env, 'setMyShortDescription', { short_description: SHORT_DESCRIPTION.en, language_code: 'en' })
       };
       return new Response(JSON.stringify(res, null, 2), { headers: { 'content-type': 'application/json; charset=utf-8' } });
     }

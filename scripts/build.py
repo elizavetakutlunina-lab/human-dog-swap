@@ -18,7 +18,7 @@ CSV_URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=csv"
 VISIBLE = {"в наличии", "бронь"}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMG = os.path.join(ROOT, "img")
-SIZES = {"t": 600, "f": 1600}  # превью и крупное фото
+SIZES = {"t": (400, 70), "f": (1200, 75)}  # превью и крупное фото: размер в px и качество WebP
 ID_RE = re.compile(r"(?:/d/|[?&]id=)([\w-]{20,})")
 
 
@@ -55,7 +55,7 @@ def download_photo(fid):
 
 
 def save_photo(fid):
-    paths = {k: os.path.join(IMG, f"{fid}_{k}.jpg") for k in SIZES}
+    paths = {k: os.path.join(IMG, f"{fid}_{k}.webp") for k in SIZES}
     if all(os.path.exists(p) for p in paths.values()):
         return True
     data = download_photo(fid)
@@ -67,10 +67,10 @@ def save_photo(fid):
     except Exception as e:
         print(f"  не открылось фото {fid}: {e}", file=sys.stderr)
         return False
-    for k, size in SIZES.items():
+    for k, (size, quality) in SIZES.items():
         c = im.copy()
-        c.thumbnail((size, size))
-        c.save(paths[k], "JPEG", quality=82, optimize=True, progressive=True)
+        c.thumbnail((size, size), Image.LANCZOS)
+        c.save(paths[k], "WEBP", quality=quality, method=6)
     print(f"  фото {fid} готово")
     return True
 
@@ -102,9 +102,10 @@ def main():
             "name": name, "size": get(row, "size"), "price": get(row, "price"),
             "status": status, "photos": photos,
         })
-    # убрать фото товаров, которых больше нет в каталоге
+    # убрать фото товаров, которых больше нет в каталоге, и файлы старого формата
+    keep = {f"{fid}_{k}.webp" for fid in used for k in SIZES}
     for f in os.listdir(IMG):
-        if f.endswith(".jpg") and f.rsplit("_", 1)[0] not in used:
+        if f not in keep:
             os.remove(os.path.join(IMG, f))
     os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
     with open(os.path.join(ROOT, "data", "catalog.json"), "w", encoding="utf-8") as fh:
