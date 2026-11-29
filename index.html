@@ -42,7 +42,7 @@ header,.cats,.grid,.state{max-width:1200px;margin-inline:auto}
 .card{border:1px solid var(--line);padding:0;text-align:left;background:var(--bg2);color:var(--ink);border-radius:14px;overflow:hidden;cursor:pointer;font:inherit;display:flex;flex-direction:column}
 .ph{position:relative;height:0;padding-top:100%;background:#e9e6de}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.ph .noimg{position:absolute;inset:0;display:grid;place-items:center;color:var(--hint);font-size:13px;padding:8px;text-align:center}
+.ph .noimg,.vimg .noimg,.slide .noimg{position:absolute;inset:0;display:grid;place-items:center;color:var(--hint);font-size:13px;padding:8px;text-align:center}
 .badge{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 8px;border-radius:999px}
 .badge.res{background:var(--yellow);color:var(--ink)}
 .meta{padding:8px 10px 10px}
@@ -186,7 +186,11 @@ function watchImages(root) {
   root.querySelectorAll('img[data-src]:not([src])').forEach(im => io ? io.observe(im) : (im.src = im.dataset.src));
 }
 document.addEventListener('error', e => {
-  const im = e.target; if (im.tagName !== 'IMG' || im.classList.contains('logo') || im.classList.contains('lo')) return;
+  const im = e.target; if (im.tagName !== 'IMG' || im.classList.contains('logo')) return;
+  // WebP не открылся (старый браузер) — пробуем JPEG той же картинки
+  const src = im.getAttribute('src') || '';
+  if (src.endsWith('.webp')) { im.src = src.replace(/\.webp$/, '.jpg'); return; }
+  if (im.classList.contains('lo')) { im.remove(); return; }
   const d = document.createElement('div'); d.className = 'noimg'; d.textContent = t().photoFail; im.replaceWith(d);
 }, true);
 
