@@ -12,19 +12,37 @@ const CATALOG_URL = 'https://elizavetakutlunina-lab.github.io/human-dog-swap/';
 const VERA = 'on4igh';
 const SUPPORT = 'e_kutlunina';
 const MAP_URL = 'https://maps.app.goo.gl/nfUF4CcqeZQHoQ6W6';
+// Картинка к приветствию. Чтобы заменить: положить другой файл в assets/start.jpg в репозитории.
+const START_PHOTO = 'https://elizavetakutlunina-lab.github.io/human-dog-swap/assets/start.jpg';
+const ADDRESS = {
+  ru: 'Тбилиси, проспект Ильи Чавчавадзе, 5, груминг-салон Tootsie groom',
+  en: 'Tbilisi, 5 Ilia Chavchavadze Avenue, Tootsie groom salon'
+};
 const IG_URL = 'https://instagram.com/humandog_ge';
 
 const T = {
   ru: {
     btn: { catalog: 'Каталог', how: 'Как это работает', about: 'О нас', help: 'Помощь', lang: 'English' },
-    start: 'Привет! Это Human Dog Swap, обменник собачьих вещей от команды Human Dog в Тбилиси.\n\nВыберите, что посмотреть, кнопками внизу.',
+    start: [
+      'Привет! Мы собачий своп Human Dog.',
+      '',
+      'Если ты и твой песель живёте в Тбилиси, посмотри, что у нас есть: одежда, амуниция для прогулок и вещи для груминга. Всё можно забрать за донат.',
+      '',
+      `📍 <a href="${MAP_URL}">${ADDRESS.ru}</a>`,
+      `Перед визитом напиши Вере @${VERA}.`,
+      '',
+      'Каталог и всё остальное ищи в кнопках внизу.'
+    ].join('\n'),
     how: [
       '<b>КАК ЭТО РАБОТАЕТ</b>',
+      '',
+      `📍 <b>Где мы:</b> <a href="${MAP_URL}">${ADDRESS.ru}</a>`,
+      'Забрать вещи можно только на точке, доставки нет.',
       '',
       '<b>Как забрать вещь</b>',
       '1. Выберите вещь в каталоге и запомните её номер.',
       `2. <b>Перед визитом обязательно напишите Вере @${VERA}.</b> Вера — грумер и волонтёр, который выдаёт вещи. Она может быть занята с собакой-клиентом и не сможет вас встретить.`,
-      '3. Приходите: мы в самом центре Тбилиси. Здесь рады собакам. Если берёте одежду, лучше приходите вместе с собакой и примерьте вещь на месте.',
+      '3. Приходите по адресу выше, это самый центр Тбилиси. Здесь рады собакам. Если берёте одежду, лучше приходите вместе с собакой и примерьте вещь на месте.',
       '4. Оставьте донат.',
       '',
       '<b>Сколько донатить</b>',
@@ -74,14 +92,26 @@ const T = {
   },
   en: {
     btn: { catalog: 'Catalog', how: 'How it works', about: 'About us', help: 'Help', lang: 'Русский' },
-    start: 'Hi! This is Human Dog Swap, a dog-items swap by the Human Dog team in Tbilisi.\n\nUse the buttons below to choose what to see.',
+    start: [
+      "Hi! We're the Human Dog dog swap.",
+      '',
+      'If you and your pup live in Tbilisi, check out what we have: clothes, walking gear and grooming items. You can take anything for a donation.',
+      '',
+      `📍 <a href="${MAP_URL}">${ADDRESS.en}</a>`,
+      `Message Vera @${VERA} before you come.`,
+      '',
+      'The catalog and everything else are in the buttons below.'
+    ].join('\n'),
     how: [
       '<b>HOW IT WORKS</b>',
+      '',
+      `📍 <b>Where we are:</b> <a href="${MAP_URL}">${ADDRESS.en}</a>`,
+      'Items can only be picked up at the spot, there is no delivery.',
       '',
       '<b>How to get an item</b>',
       '1. Pick an item in the catalog and note its number.',
       `2. <b>Be sure to message Vera @${VERA} before you come.</b> Vera is a groomer and the volunteer who hands out items. She may be busy with a dog client and unable to meet you.`,
-      "3. Come by: we're in the very center of Tbilisi. Dogs are welcome. If you're taking clothes, it's best to bring your dog and try them on.",
+      "3. Come to the address above, it's the very center of Tbilisi. Dogs are welcome. If you're taking clothes, it's best to bring your dog and try them on.",
       '4. Leave a donation.',
       '',
       '<b>How much to donate</b>',
@@ -156,6 +186,13 @@ async function tg(env, method, body) {
   return r.json();
 }
 
+async function sendStart(env, chatId, lang) {
+  const r = await tg(env, 'sendPhoto', { chat_id: chatId, photo: START_PHOTO, caption: T[lang].start, parse_mode: 'HTML', reply_markup: keyboard(lang) });
+  // Если картинка не загрузилась, отправляем приветствие текстом
+  if (!r.ok) return send(env, chatId, T[lang].start, keyboard(lang));
+  return r;
+}
+
 function send(env, chatId, text, markup) {
   return tg(env, 'sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: markup });
 }
@@ -168,8 +205,8 @@ async function handle(update, env) {
   const code = (msg.from && msg.from.language_code) || 'ru';
   const lang = /^(ru|uk|be|kk)/i.test(code) ? 'ru' : 'en';
 
-  if (text === T.ru.btn.lang) return send(env, chatId, T.en.start, keyboard('en'));
-  if (text === T.en.btn.lang) return send(env, chatId, T.ru.start, keyboard('ru'));
+  if (text === T.ru.btn.lang) return sendStart(env, chatId, 'en');
+  if (text === T.en.btn.lang) return sendStart(env, chatId, 'ru');
   // Кнопки распознаём на обоих языках, ответ на языке нажатой кнопки
   for (const l of ['ru', 'en']) {
     const b = T[l].btn;
@@ -177,7 +214,7 @@ async function handle(update, env) {
     if (text === b.about) return send(env, chatId, T[l].about, { inline_keyboard: T[l].aboutButtons });
     if (text === b.help) return send(env, chatId, T[l].help, { inline_keyboard: T[l].helpButtons });
   }
-  if (text.startsWith('/start')) return send(env, chatId, T[lang].start, keyboard(lang));
+  if (text.startsWith('/start')) return sendStart(env, chatId, lang);
   if (text === '/help') return send(env, chatId, T[lang].help, { inline_keyboard: T[lang].helpButtons });
   return send(env, chatId, T[lang].unknown, keyboard(lang));
 }
