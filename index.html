@@ -121,7 +121,8 @@ body{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 <script>
 {
 /* Данные собирает GitHub Action из Google Таблицы каждые 15 минут: data/catalog.json и фото в img/. */
-const DATA_URL = 'data/catalog.json';
+/* Каталог отдаёт бот (Cloudflare Worker): вещи добавляют и отмечают выкупленными волонтёры прямо в боте */
+const DATA_URL = 'https://hd-swap-bot.elizaveta-kutlunina.workers.dev/catalog.json';
 const VERA = 'on4igh';
 
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -175,8 +176,8 @@ const tr = v => lang === 'en' ? (EN[v] || v) : v;
 const trSize = v => lang === 'en' ? v.replace(/\s?см$/, ' cm').replace(/\s?м$/, ' m') : v;
 
 /* ===== Каталог ===== */
-const thumb = id => `img/${id}_t.webp`;
-const full = id => `img/${id}_f.webp`;
+const thumb = p => p.t;
+const full = p => p.f;
 /* Превью грузятся, только когда карточка подходит к экрану (своя ленивая загрузка: встроенная не срабатывает в Telegram на компьютере) */
 const imgHTML = (src, alt) => src ? `<img decoding="async" alt="${esc(alt)}" data-src="${src}">` : `<div class="noimg">${t().noPhoto}</div>`;
 const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
@@ -294,7 +295,7 @@ if (inTg) tg.BackButton.onClick(closeItem);
 async function load() {
   failed = false; loaded = false; renderCatalog();
   try {
-    const r = await fetch(DATA_URL + '?t=' + Date.now());
+    const r = await fetch(DATA_URL, { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
     items = (await r.json()).items || [];
     loaded = true;

@@ -1,15 +1,15 @@
-name: Обновить каталог
+name: Опубликовать каталог
 
+# Каталог (список вещей) теперь отдаёт бот в Cloudflare: bot/worker.js.
+# Здесь только публикуется страница Mini App и фото первых 45 вещей.
+# Старая сборка из Google Таблицы (scripts/build.py) больше не запускается.
 on:
-  schedule:
-    - cron: "*/15 * * * *"   # каждые 15 минут
-  workflow_dispatch:          # кнопка «Run workflow» для ручного запуска
+  workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ["data/**", "img/**"]
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -18,25 +18,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install requests pillow pillow-heif
-      - run: python scripts/build.py
-      - name: Сохранить изменения
-        run: |
-          git config user.name "catalog-bot"
-          git config user.email "catalog-bot@users.noreply.github.com"
-          git add data img
-          git diff --cached --quiet || git commit -m "Обновление каталога"
-          git push
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
