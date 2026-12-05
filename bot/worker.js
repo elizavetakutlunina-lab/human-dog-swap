@@ -506,13 +506,18 @@ async function catalogJson(env, origin) {
   return new Response(JSON.stringify({ items }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS } });
 }
 
+// Дата по Тбилиси (UTC+4) в виде 05.12.2026
+const day = iso => { if (!iso) return ''; const d = new Date(new Date(iso).getTime() + 4 * 3600e3); return d.toISOString().slice(0, 10).split('-').reverse().join('.'); };
+
 async function exportCsv(env) {
   await db(env);
   const { results } = await env.DB.prepare('SELECT id, cat, name, size, status, created_at, created_by, sold_at, sold_by FROM items ORDER BY id').all();
   const ru = { pending: 'Ждёт публикации', active: 'В наличии', reserved: 'Бронь', sold_pending: 'Выкуплено (ещё в каталоге)', sold: 'Выкуплено' };
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lines = [['№', 'Категория', 'Название', 'Размер', 'Статус', 'Добавлено', 'Кто добавил', 'Выкуплено', 'Кто отметил'].map(q).join(',')]
-    .concat(results.map(r => [num(r.id), r.cat, r.name, r.size, ru[r.status] || r.status, (r.created_at || '').slice(0, 10), r.created_by, (r.sold_at || '').slice(0, 10), r.sold_by].map(q).join(',')));
+    // № и даты пишем текстом («№001», «05.12.2026»), чтобы Google Таблица не превращала их в числа
+    .concat(results.map(r => ['№' + num(r.id), r.cat, r.name, r.size, ru[r.status] || r.status, day(r.created_at),
+      r.created_by === 'import' ? 'перенос из таблицы' : r.created_by ? '@' + r.created_by : '', day(r.sold_at), r.sold_by ? '@' + r.sold_by : ''].map(q).join(',')));
   return new Response(lines.join('\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', 'cache-control': 'no-store', ...CORS } });
 }
 
